@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.dependencies import get_db_session
 from app.modules.municipios.presentation.schemas import MunicipioResponse, MunicipioCreateRequest, MunicipioUpdateRequest
 from app.modules.municipios.infrastructure.repositories import MunicipioRepository
+from app.modules.municipios.infrastructure.adapters import EstadoValidatorAdapter
 from app.modules.estados.infrastructure.repositories import EstadoRepository
 from app.modules.municipios.application.use_cases import (
     CriarMunicipioUseCase,
@@ -22,14 +23,14 @@ router = APIRouter(prefix="/municipios", tags=["Municípios"])
 def get_municipio_repository(session: AsyncSession = Depends(get_db_session)) -> MunicipioRepository:
     return MunicipioRepository(session)
 
-def get_estado_repository(session: AsyncSession = Depends(get_db_session)) -> EstadoRepository:
-    return EstadoRepository(session)
+def get_estado_validator(session: AsyncSession = Depends(get_db_session)) -> EstadoValidatorAdapter:
+    return EstadoValidatorAdapter(EstadoRepository(session))
 
 def get_criar_municipio_use_case(
     municipio_repo: MunicipioRepository = Depends(get_municipio_repository),
-    estado_repo: EstadoRepository = Depends(get_estado_repository)
+    estado_validator: EstadoValidatorAdapter = Depends(get_estado_validator),
 ) -> CriarMunicipioUseCase:
-    return CriarMunicipioUseCase(municipio_repo, estado_repo)
+    return CriarMunicipioUseCase(municipio_repo, estado_validator)
 
 def get_listar_municipios_use_case(repo: MunicipioRepository = Depends(get_municipio_repository)) -> ListarMunicipiosUseCase:
     return ListarMunicipiosUseCase(repo)
@@ -39,15 +40,15 @@ def get_obter_municipio_use_case(repo: MunicipioRepository = Depends(get_municip
 
 def get_listar_municipios_por_estado_use_case(
     municipio_repo: MunicipioRepository = Depends(get_municipio_repository),
-    estado_repo: EstadoRepository = Depends(get_estado_repository)
+    estado_validator: EstadoValidatorAdapter = Depends(get_estado_validator),
 ) -> ListarMunicipiosPorEstadoUseCase:
-    return ListarMunicipiosPorEstadoUseCase(municipio_repo, estado_repo)
+    return ListarMunicipiosPorEstadoUseCase(municipio_repo, estado_validator)
 
 def get_atualizar_municipio_use_case(
     municipio_repo: MunicipioRepository = Depends(get_municipio_repository),
-    estado_repo: EstadoRepository = Depends(get_estado_repository)
+    estado_validator: EstadoValidatorAdapter = Depends(get_estado_validator),
 ) -> AtualizarMunicipioUseCase:
-    return AtualizarMunicipioUseCase(municipio_repo, estado_repo)
+    return AtualizarMunicipioUseCase(municipio_repo, estado_validator)
 
 def get_deletar_municipio_use_case(repo: MunicipioRepository = Depends(get_municipio_repository)) -> DeletarMunicipioUseCase:
     return DeletarMunicipioUseCase(repo)

@@ -2,6 +2,15 @@ from abc import ABC, abstractmethod
 from typing import List, Optional
 from app.modules.municipios.domain.entities import Municipio
 
+
+class IEstadoValidator(ABC):
+    """Contrato para validação de existência de um estado."""
+
+    @abstractmethod
+    async def exists(self, estado_id: int) -> bool:
+        pass
+
+
 class IMunicipioRepository(ABC):
     @abstractmethod
     async def get_by_id(self, municipio_id: int) -> Optional[Municipio]:

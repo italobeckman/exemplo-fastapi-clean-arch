@@ -1,21 +1,18 @@
 from typing import List
 from app.modules.municipios.domain.entities import Municipio
-from app.modules.municipios.domain.exceptions import MunicipioNaoEncontradoError
-from app.modules.municipios.application.interfaces import IMunicipioRepository
+from app.modules.municipios.domain.exceptions import MunicipioNaoEncontradoError, EstadoInvalidoError
+from app.modules.municipios.application.interfaces import IMunicipioRepository, IEstadoValidator
 from app.modules.municipios.application.dtos import CreateMunicipioDTO, MunicipioDTO, UpdateMunicipioDTO
-from app.modules.estados.application.interfaces import IEstadoRepository
-from app.modules.estados.domain.exceptions import EstadoNaoEncontradoError
 
 class CriarMunicipioUseCase:
-    def __init__(self, municipio_repo: IMunicipioRepository, estado_repo: IEstadoRepository):
+    def __init__(self, municipio_repo: IMunicipioRepository, estado_validator: IEstadoValidator):
         self.municipio_repo = municipio_repo
-        self.estado_repo = estado_repo
+        self.estado_validator = estado_validator
 
     async def execute(self, dto: CreateMunicipioDTO) -> MunicipioDTO:
         # Regra: Só pode criar município se o estado existir
-        estado = await self.estado_repo.get_by_id(dto.estado_id)
-        if not estado:
-            raise EstadoNaoEncontradoError(dto.estado_id)
+        if not await self.estado_validator.exists(dto.estado_id):
+            raise EstadoInvalidoError(dto.estado_id)
 
         novo_municipio = Municipio(nome=dto.nome, estado_id=dto.estado_id)
         municipio_criado = await self.municipio_repo.create(novo_municipio)
@@ -41,22 +38,21 @@ class ObterMunicipioUseCase:
         return MunicipioDTO(id=municipio.id, nome=municipio.nome, estado_id=municipio.estado_id)
 
 class ListarMunicipiosPorEstadoUseCase:
-    def __init__(self, municipio_repo: IMunicipioRepository, estado_repo: IEstadoRepository):
+    def __init__(self, municipio_repo: IMunicipioRepository, estado_validator: IEstadoValidator):
         self.municipio_repo = municipio_repo
-        self.estado_repo = estado_repo
+        self.estado_validator = estado_validator
 
     async def execute(self, estado_id: int) -> List[MunicipioDTO]:
-        estado = await self.estado_repo.get_by_id(estado_id)
-        if not estado:
-            raise EstadoNaoEncontradoError(estado_id)
+        if not await self.estado_validator.exists(estado_id):
+            raise EstadoInvalidoError(estado_id)
         
         municipios = await self.municipio_repo.get_by_estado_id(estado_id)
         return [MunicipioDTO(id=m.id, nome=m.nome, estado_id=m.estado_id) for m in municipios]
 
 class AtualizarMunicipioUseCase:
-    def __init__(self, municipio_repo: IMunicipioRepository, estado_repo: IEstadoRepository):
+    def __init__(self, municipio_repo: IMunicipioRepository, estado_validator: IEstadoValidator):
         self.municipio_repo = municipio_repo
-        self.estado_repo = estado_repo
+        self.estado_validator = estado_validator
 
     async def execute(self, municipio_id: int, dto: UpdateMunicipioDTO) -> MunicipioDTO:
         municipio = await self.municipio_repo.get_by_id(municipio_id)
@@ -64,9 +60,8 @@ class AtualizarMunicipioUseCase:
             raise MunicipioNaoEncontradoError(municipio_id)
 
         if dto.estado_id != municipio.estado_id:
-            estado = await self.estado_repo.get_by_id(dto.estado_id)
-            if not estado:
-                raise EstadoNaoEncontradoError(dto.estado_id)
+            if not await self.estado_validator.exists(dto.estado_id):
+                raise EstadoInvalidoError(dto.estado_id)
 
         municipio.nome = dto.nome
         municipio.estado_id = dto.estado_id

@@ -29,7 +29,7 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     version="0.1.0",
     description=(
-        "API-Exemplo - Testando a arquitetura"
+        "API-Exemplo - Testando a arquitetura clean arch com fatiamento vertical"
     ),
     lifespan=lifespan,
 )
